@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
   // location services. Create a new API key or access existing API keys from
   // your ArcGIS for Developers dashboard (https://links.esri.com/arcgis-api-keys).
 
-  const QString apiKey = QString("");
+  const QString apiKey = qEnvironmentVariable("ARCGIS_API_KEY");
   if (apiKey.isEmpty())
   {
     qWarning() << "Use of Esri location services, including basemaps, requires" <<

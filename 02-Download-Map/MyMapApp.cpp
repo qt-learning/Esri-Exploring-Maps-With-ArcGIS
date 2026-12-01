@@ -47,7 +47,17 @@
 
 using namespace Esri::ArcGISRuntime;
 
-const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/MyMapApp";
+namespace {
+const QString offlineAppDataPath()
+{
+  // Returns the path to the offline data directory for the application.
+  // Constructed at runtime so the application name is included in the path
+    static const auto offlineAppDataLocation = QStandardPaths::writableLocation(
+                                            QStandardPaths::AppDataLocation)
+                                        + "/offlineData/";
+    return offlineAppDataLocation;
+}
+} // namespace
 
 MyMapApp::MyMapApp(QObject* parent /* = nullptr */):
   QObject(parent),
@@ -145,17 +155,17 @@ void MyMapApp::exportVectorTiles(Esri::ArcGISRuntime::ArcGISVectorTiledLayer* ve
       .then(this, [this](const ExportVectorTilesParameters& defaultParams)
   {
     // Remove any existing offline files
-    if (QDir().exists(appDataPath))
+    if (QDir().exists(offlineAppDataPath()))
     {
-      QDir path(appDataPath);
+      QDir path(offlineAppDataPath());
       path.removeRecursively();
     }
 
     // Create the directory 
-    QDir().mkpath(appDataPath);
+    QDir().mkpath(offlineAppDataPath());
 
-    const QString vtpkFileName = appDataPath+"/vectorTiles.vtpk";
-    const QString itemResourcesPath = appDataPath+"/itemResources";
+    const QString vtpkFileName = offlineAppDataPath()+"/vectorTiles.vtpk";
+    const QString itemResourcesPath = offlineAppDataPath()+"/itemResources";
 
     // Create a Job object to manage the export
     m_exportJob = m_exportTask->exportVectorTiles(defaultParams, vtpkFileName, itemResourcesPath);
