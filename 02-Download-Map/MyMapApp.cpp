@@ -62,7 +62,7 @@ const QString offlineAppDataPath()
 MyMapApp::MyMapApp(QObject* parent /* = nullptr */):
   QObject(parent),
   m_map(new Map(this)),
-  m_basemap(new Basemap(BasemapStyle::OsmStandard, this))
+  m_basemap(new Basemap(BasemapStyle::ArcGISTopographic, this))
 {
   m_map->setBasemap(m_basemap);
   m_tempParent = std::make_unique<QObject>();
