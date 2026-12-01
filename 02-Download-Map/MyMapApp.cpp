@@ -155,10 +155,9 @@ void MyMapApp::exportVectorTiles(Esri::ArcGISRuntime::ArcGISVectorTiledLayer* ve
       .then(this, [this](const ExportVectorTilesParameters& defaultParams)
   {
     // Remove any existing offline files
-    if (QDir().exists(offlineAppDataPath()))
-    {
-      QDir path(offlineAppDataPath());
-      path.removeRecursively();
+    if (QDir().exists(offlineAppDataPath())) {
+        qWarning() << "Offline data already exists at path" << offlineAppDataPath();
+        return;
     }
 
     // Create the directory 
