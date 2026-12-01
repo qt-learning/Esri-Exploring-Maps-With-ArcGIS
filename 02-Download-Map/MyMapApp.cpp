@@ -47,12 +47,22 @@
 
 using namespace Esri::ArcGISRuntime;
 
-const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/MyMapApp";
+namespace {
+const QString offlineAppDataPath()
+{
+  // Returns the path to the offline data directory for the application.
+  // Constructed at runtime so the application name is included in the path
+    static const auto offlineAppDataLocation = QStandardPaths::writableLocation(
+                                            QStandardPaths::AppDataLocation)
+                                        + "/offlineData/";
+    return offlineAppDataLocation;
+}
+} // namespace
 
 MyMapApp::MyMapApp(QObject* parent /* = nullptr */):
   QObject(parent),
   m_map(new Map(this)),
-  m_basemap(new Basemap(BasemapStyle::OsmStandard, this))
+  m_basemap(new Basemap(BasemapStyle::ArcGISTopographic, this))
 {
   m_map->setBasemap(m_basemap);
   m_tempParent = std::make_unique<QObject>();
@@ -145,17 +155,16 @@ void MyMapApp::exportVectorTiles(Esri::ArcGISRuntime::ArcGISVectorTiledLayer* ve
       .then(this, [this](const ExportVectorTilesParameters& defaultParams)
   {
     // Remove any existing offline files
-    if (QDir().exists(appDataPath))
-    {
-      QDir path(appDataPath);
-      path.removeRecursively();
+    if (QDir().exists(offlineAppDataPath())) {
+        qWarning() << "Offline data already exists at path" << offlineAppDataPath();
+        return;
     }
 
     // Create the directory 
-    QDir().mkpath(appDataPath);
+    QDir().mkpath(offlineAppDataPath());
 
-    const QString vtpkFileName = appDataPath+"/vectorTiles.vtpk";
-    const QString itemResourcesPath = appDataPath+"/itemResources";
+    const QString vtpkFileName = offlineAppDataPath()+"/vectorTiles.vtpk";
+    const QString itemResourcesPath = offlineAppDataPath()+"/itemResources";
 
     // Create a Job object to manage the export
     m_exportJob = m_exportTask->exportVectorTiles(defaultParams, vtpkFileName, itemResourcesPath);

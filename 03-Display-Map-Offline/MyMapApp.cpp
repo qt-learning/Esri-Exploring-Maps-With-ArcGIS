@@ -32,11 +32,11 @@
 // Step 2
 #include "ArcGISVectorTiledLayer.h"
 #include "Basemap.h"
-#include "GeometryEngine.h"
 #include "Error.h"
 #include "ExportVectorTilesJob.h"
 #include "ExportVectorTilesParameters.h"
 #include "ExportVectorTilesTask.h"
+#include "GeometryEngine.h"
 #include "LayerListModel.h"
 #include "Polygon.h"
 
@@ -51,12 +51,22 @@
 
 using namespace Esri::ArcGISRuntime;
 
-const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+namespace {
+const QString offlineAppDataPath()
+{
+  // Returns the path to the offline data directory for the application.
+  // Constructed at runtime so the application name is included in the path
+    static const auto offlineAppDataLocation = QStandardPaths::writableLocation(
+                                            QStandardPaths::AppDataLocation)
+                                        + "/offlineData/";
+    return offlineAppDataLocation;
+}
+} // namespace
 
-MyMapApp::MyMapApp(QObject* parent /* = nullptr */):
-  QObject(parent),
-  m_map(new Map(this)),
-  m_basemap(new Basemap(BasemapStyle::OsmStandard, this))
+MyMapApp::MyMapApp(QObject *parent /* = nullptr */)
+    : QObject(parent)
+    , m_map(new Map(this))
+    , m_basemap(new Basemap(BasemapStyle::ArcGISTopographic, this))
 {
   m_map->setBasemap(m_basemap);
   m_tempParent = std::make_unique<QObject>();
@@ -149,17 +159,16 @@ void MyMapApp::exportVectorTiles(Esri::ArcGISRuntime::ArcGISVectorTiledLayer* ve
       .then(this, [this](const ExportVectorTilesParameters& defaultParams)
   {
     // Remove any existing offline files
-    if (QDir().exists(appDataPath))
-    {
-      QDir path(appDataPath);
-      path.removeRecursively();
+    if (QDir().exists(offlineAppDataPath())) {
+        qWarning() << "Offline data already exists at path" << offlineAppDataPath();
+        return;
     }
 
-    // Create the directory 
-    QDir().mkpath(appDataPath);
+    // Create the directory
+    QDir().mkpath(offlineAppDataPath());
 
-    const QString vtpkFileName = appDataPath+"/vectorTiles.vtpk";
-    const QString itemResourcesPath = appDataPath+"/itemResources";
+    const QString vtpkFileName = offlineAppDataPath() + "/vectorTiles.vtpk";
+    const QString itemResourcesPath = offlineAppDataPath() + "/itemResources";
 
     // Create a Job object to manage the export
     m_exportJob = m_exportTask->exportVectorTiles(defaultParams, vtpkFileName, itemResourcesPath);
@@ -204,24 +213,24 @@ void MyMapApp::toggleOffline(bool offline)
 void MyMapApp::loadOfflineBasemaps()
 {
   // Check to see if any offline data exists
-  if (QFile::exists(appDataPath+"/vectorTiles.vtpk"))
-  {
-    // Create a VectorTileCache object from the offline data
-    m_vectorTileCache = new VectorTileCache(appDataPath + "/vectorTiles.vtpk", m_tempParent.get());
+  if (QFile::exists(offlineAppDataPath() + "/vectorTiles.vtpk")) {
+      // Create a VectorTileCache object from the offline data
+      m_vectorTileCache = new VectorTileCache(offlineAppDataPath() + "/vectorTiles.vtpk",
+                                              m_tempParent.get());
 
-    // Check to see if any additional item resources exist and use them in the constructor if so
-    if (QFile::exists(appDataPath+"/itemResources"))
-    {
-      m_itemResourceCache = new ItemResourceCache(appDataPath+"/itemResources", m_tempParent.get());
-      m_offlineLayer = new ArcGISVectorTiledLayer(m_vectorTileCache, m_itemResourceCache, m_tempParent.get());
-    }
-    else
-    {
-      m_offlineLayer = new ArcGISVectorTiledLayer(m_vectorTileCache, m_tempParent.get());
-    }
+      // Check to see if any additional item resources exist and use them in the constructor if so
+      if (QFile::exists(offlineAppDataPath() + "/itemResources")) {
+          m_itemResourceCache = new ItemResourceCache(offlineAppDataPath() + "/itemResources",
+                                                      m_tempParent.get());
+          m_offlineLayer = new ArcGISVectorTiledLayer(m_vectorTileCache,
+                                                      m_itemResourceCache,
+                                                      m_tempParent.get());
+      } else {
+          m_offlineLayer = new ArcGISVectorTiledLayer(m_vectorTileCache, m_tempParent.get());
+      }
 
-    // Add the created ArcGISVectorTileLayer to the base layers
-    m_map->basemap()->baseLayers()->append(m_offlineLayer);
+      // Add the created ArcGISVectorTileLayer to the base layers
+      m_map->basemap()->baseLayers()->append(m_offlineLayer);
   }
 }
 

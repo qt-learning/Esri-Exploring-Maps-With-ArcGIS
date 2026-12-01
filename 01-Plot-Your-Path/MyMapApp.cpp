@@ -33,7 +33,7 @@ using namespace Esri::ArcGISRuntime;
 
 MyMapApp::MyMapApp(QObject* parent /* = nullptr */):
   QObject(parent),
-  m_map(new Map(BasemapStyle::OsmStandard, this))
+  m_map(new Map(BasemapStyle::ArcGISTopographic, this))
 {
 }
 
